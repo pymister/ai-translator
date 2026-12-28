@@ -22,9 +22,6 @@
 
 name: Build Windows and macOS
 
-env:
-  GIT_DEFAULT_HASH: sha256
-
 "on":
   workflow_dispatch:
   push:
