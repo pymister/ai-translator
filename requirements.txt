@@ -1,0 +1,14 @@
+# Python 3.12, Ubuntu 24.04 — runtime deps are apt packages (see the .deb
+# Depends) plus the vendored CustomTkinter in vendor/, so this file is
+# only for developers who want a venv:
+#   python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+pynput>=1.7
+pyperclip>=1.9
+customtkinter==6.0.0
+darkdetect==0.8.0
+packaging>=24.0
+# Tray icon on Windows/macOS (optional on Linux, where Ayatana
+# AppIndicator via python3-gi is used instead):
+pystray>=0.19
+Pillow>=10.0
+# Tkinter is stdlib (apt: python3-tk). No PySide6 / PyQt.

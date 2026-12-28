@@ -1,0 +1,8 @@
+#!/bin/sh
+# ai-translator prerm: refresh the desktop cache on removal.
+# The user's ~/.config/ai-translator/config.json is intentionally left alone.
+set -e
+if command -v update-desktop-database >/dev/null 2>&1; then
+    update-desktop-database /usr/share/applications >/dev/null 2>&1 || true
+fi
+exit 0

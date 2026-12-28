@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=ai-translator 翻译助手
+Comment=选中文字，按自己设置的快捷键翻译，译文自动进剪贴板
+Exec=ai-translator
+Icon=ai-translator
+Terminal=false
+Categories=Utility;Office;
+StartupNotify=true
+Keywords=translate;翻译;DeepSeek;

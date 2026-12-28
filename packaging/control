@@ -1,0 +1,18 @@
+Package: ai-translator
+Version: 1.2.0
+Section: utils
+Priority: optional
+Architecture: amd64
+Maintainer: pymister <pymister@users.noreply.github.com>
+Homepage: https://github.com/pymister/ai-translator
+Depends: python3, python3-tk, python3-pynput, python3-pyperclip, python3-gi, gir1.2-ayatanaappindicator3-0.1, libxtst6, xclip, xsel, wl-clipboard
+Description: Ubuntu desktop translator (Tkinter)
+ ai-translator is a desktop translator for Ubuntu 24.04: select text,
+ press a hotkey you set yourself, and the selected provider translates
+ it, puts the result back in the clipboard, and shows a non-blocking
+ toast. No default hotkey: the user sets one in Settings.
+ .
+ ai-translator 是一款 Ubuntu 桌面翻译助手：选中文字，按自己设置的快捷键，
+ 所选服务商翻译后自动放回剪贴板，并以不打断使用的提示显示结果。
+ 首次运行会提示设置服务商、API Key 和一个快捷键，保存在
+ ~/.config/ai-translator/config.json。
