@@ -1,0 +1,117 @@
+# ai-translator v1.2.0 — build the Windows exe and macOS .app on
+# GitHub-hosted runners. The Linux .deb is built locally (see
+# build-deb.sh); this workflow only covers Windows and macOS, which
+# cannot be built in the Linux VM where the code was written.
+#
+# How to run it (manual, no API trigger):
+#   GitHub repo -> Actions tab -> "Build Windows and macOS" ->
+#   Run workflow -> pick branch main -> Run workflow.
+# It also runs automatically when a tag like v1.2.0 is pushed.
+# Each successful run uploads two artifacts:
+#   ai-translator-windows  -> ai-translator.exe (one file)
+#   ai-translator-macos    -> ai-translator-macos.zip (contains
+#                             ai-translator.app, drag to /Applications)
+# Download them from the run's page (Actions -> the run -> Artifacts).
+#
+# What the workflow does NOT verify (needs a real machine):
+#   real hotkey auto-copy, tray icon, Settings flow, provider calls,
+#   Gatekeeper (macOS) / SmartScreen (Windows) first-launch behaviour.
+# It does run the unit tests (GUI tests are skipped headlessly) and a
+# --translate-once check on the built binary (no API key: it must exit
+# 1 with a clean message, not a traceback).
+
+name: Build Windows and macOS
+
+
+"on":
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  windows:
+    name: Windows exe
+    runs-on: windows-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v6
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build exe
+        shell: powershell
+        run: |
+          powershell -ExecutionPolicy Bypass -File .\build-windows.ps1
+
+      - name: Check the built exe (--translate-once, no key)
+        shell: powershell
+        run: |
+          # Root cause of the previous failure: the exe is a --windowed
+          # (GUI) app, so PowerShell launches it and does NOT wait for
+          # it — $LASTEXITCODE is never set (stays null) and the check
+          # reads a blank value. Start-Process -Wait waits for the GUI
+          # process to exit and gives a real ExitCode.
+          $proc = Start-Process -FilePath .\dist\ai-translator.exe -ArgumentList '--translate-once' -Wait -PassThru -NoNewWindow
+          $code = $proc.ExitCode
+          if ($code -ne 1) {
+            throw "Expected --translate-once to exit 1 without an API key, got $code"
+          }
+          exit 0
+
+      - name: Upload Windows exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-translator-windows
+          path: dist/ai-translator.exe
+          if-no-files-found: error
+          retention-days: 90
+
+  macos:
+    name: macOS .app
+    runs-on: macos-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v6
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build .app
+        run: bash build-macos.sh
+
+      - name: Check the built .app (--translate-once, no key)
+        run: |
+          # Load-bearing: bash runs with -e, so a bare failing command
+          # would abort the step before `code=$?` runs. Capture it with
+          # `||` instead; the exe is *expected* to exit 1 here.
+          code=0
+          ./dist/ai-translator.app/Contents/MacOS/ai-translator --translate-once || code=$?
+          if [ "$code" -ne 1 ]; then
+            echo "Expected --translate-once to exit 1 without an API key, got $code" >&2
+            exit 1
+          fi
+
+      - name: Zip the .app for distribution
+        run: |
+          ditto -c -k --sequesterRsrc --keepParent dist/ai-translator.app ai-translator-macos.zip
+          ls -lh ai-translator-macos.zip
+
+      - name: Upload macOS .app zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-translator-macos
+          path: ai-translator-macos.zip
+          if-no-files-found: error
+          retention-days: 90
