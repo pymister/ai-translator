@@ -22,6 +22,7 @@
 
 name: Build Windows and macOS
 
+
 "on":
   workflow_dispatch:
   push:
@@ -53,9 +54,14 @@ jobs:
         shell: powershell
         run: |
           .\dist\ai-translator.exe --translate-once
-          if ($LASTEXITCODE -ne 1) {
-            throw "Expected --translate-once to exit 1 without an API key, got $LASTEXITCODE"
+          $code = $LASTEXITCODE
+          if ($code -ne 1) {
+            throw "Expected --translate-once to exit 1 without an API key, got $code"
           }
+          # Load-bearing: the runner appends `exit $LASTEXITCODE` to the
+          # step, and the exe is *expected* to exit 1 here, so without
+          # this explicit exit 0 the step fails precisely because it passed.
+          exit 0
 
       - name: Upload Windows exe
         uses: actions/upload-artifact@v4
@@ -85,8 +91,11 @@ jobs:
 
       - name: Check the built .app (--translate-once, no key)
         run: |
-          ./dist/ai-translator.app/Contents/MacOS/ai-translator --translate-once
-          code=$?
+          # Load-bearing: bash runs with -e, so a bare failing command
+          # would abort the step before `code=$?` runs. Capture it with
+          # `||` instead; the exe is *expected* to exit 1 here.
+          code=0
+          ./dist/ai-translator.app/Contents/MacOS/ai-translator --translate-once || code=$?
           if [ "$code" -ne 1 ]; then
             echo "Expected --translate-once to exit 1 without an API key, got $code" >&2
             exit 1
